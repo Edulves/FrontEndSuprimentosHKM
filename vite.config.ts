@@ -10,14 +10,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 3000,
       proxy: {
-        // API .NET (Localizador de Fornecedores)
-        '/api': {
-          target: 'https://suprimentoshkmapi.foxheart.com.br',
-          changeOrigin: true,
-          secure: false,
-          rewrite: (path) => path.replace(/^\/api/, '')
-        },
-        // API Python (solicitações, cotações, ordens de compra e compras)
+        // API Python (localizador, solicitações, cotações, ordens de compra e compras)
         '/suprimentos': {
           target: env.SUPRIMENTOS_API_URL || 'http://localhost:8000',
           changeOrigin: true,

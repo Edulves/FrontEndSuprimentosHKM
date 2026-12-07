@@ -3,7 +3,7 @@
 ## Pré-requisitos
 
 ✅ Node.js 18 ou superior instalado  
-✅ Backend ASP.NET rodando em `https://localhost:7286`  
+✅ API Python (`../backendSuprimentosPy`) rodando em `http://localhost:8000`  
 ✅ Git (opcional)
 
 ## Instalação e Execução
@@ -38,50 +38,30 @@ npm run preview
 
 ## 🔧 Configuração do Backend
 
-O frontend espera o backend em `https://localhost:7286`.
+O frontend acessa a API Python pelo proxy `/suprimentos` do Vite, que aponta para `http://localhost:8000`.
 
-Se seu backend estiver em outra porta, edite `vite.config.ts`:
+Se a API estiver em outro endereço, defina no `.env`:
 
-```typescript
-proxy: {
-  '/api': {
-    target: 'https://localhost:SUAPORTA', // ← Altere aqui
-    ...
-  }
-}
+```bash
+SUPRIMENTOS_API_URL=http://localhost:SUAPORTA
 ```
 
-## 📡 Endpoints Utilizados
+Como o proxy deixa tudo na mesma origem (`localhost:3000`), não é preciso configurar CORS.
 
-1. **GET** `/FornecedoresXMateriais` - Lista de materiais
-2. **GET** `/FornecedoresXMateriais/FornecedoresDeUmMaterial` - Fornecedores de um material
+## 📡 Endpoints Utilizados (Localizador)
+
+1. **GET** `/localizador/produtos?busca=...` - Busca de produtos negociados
+2. **GET** `/localizador/produtos/{cod_produto}/fornecedores` - Fornecedores de um produto
 
 ## 🐛 Resolução de Problemas
 
-### Erro de CORS
-Adicione no backend (ASP.NET):
-
-```csharp
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(builder =>
-    {
-        builder.WithOrigins("http://localhost:3000")
-               .AllowAnyHeader()
-               .AllowAnyMethod();
-    });
-});
-
-app.UseCors();
-```
-
-### Erro de Certificado HTTPS
-O vite.config.ts já está configurado com `secure: false` para aceitar certificados auto-assinados.
-
 ### Backend não conecta
-1. Verifique se o backend está rodando
-2. Teste direto no navegador: `https://localhost:7286/FornecedoresXMateriais`
+1. Verifique se a API está rodando (`.venv/bin/python -m uvicorn app.main:app --reload` em `../backendSuprimentosPy`)
+2. Teste direto no navegador: `http://localhost:8000/health`
 3. Verifique o console do navegador (F12) para erros detalhados
+
+### Erro 401
+Faça login de novo. O token expira depois de `AUTH_HORAS_TOKEN` horas (padrão 12).
 
 ## 📂 Estrutura do Projeto
 

@@ -3,7 +3,7 @@
 ## Pré-requisitos
 
 1. ✅ Node.js instalado
-2. ✅ Backend ASP.NET rodando em `https://localhost:7286`
+2. ✅ API Python (`../backendSuprimentosPy`) rodando em `http://localhost:8000`
 3. ✅ Navegador moderno (Chrome, Edge, Firefox)
 
 ## Passo a Passo
@@ -90,7 +90,7 @@ Se o backend não estiver rodando:
   - Box vermelho/rosa
   - Ícone de erro
   - Texto: "Erro ao carregar lista de materiais..."
-  - Subtexto: "Backend esperado em: https://localhost:7286"
+  - Subtexto: "Backend esperado em: http://localhost:8000 (proxy /suprimentos)"
 
 - [ ] Campo de busca deve estar desabilitado
 
@@ -126,48 +126,26 @@ Abra o DevTools (F12) e verifique:
 
 - [ ] **Sem erros no Console** (aba Console)
 - [ ] **Requisições bem-sucedidas** (aba Network):
-  - GET `/api/FornecedoresXMateriais` → 200 OK
-  - GET `/api/FornecedoresXMateriais/FornecedoresDeUmMaterial` → 200 OK
+  - GET `/suprimentos/localizador/produtos?busca=...` → 200 OK
+  - GET `/suprimentos/localizador/produtos/{cod_produto}/fornecedores` → 200 OK
 
 ## 🐛 Problemas Comuns
 
-### Erro: "Cannot GET /api/FornecedoresXMateriais"
+### Erro 502/504 em `/suprimentos/...`
 
-**Causa**: Backend não está rodando
+**Causa**: A API Python não está rodando
 
 **Solução**:
-1. Vá para a pasta do backend
-2. Execute o backend:
-   ```bash
-   cd ../backendSuprimentosHKM
-   dotnet run
-   ```
-
-### Erro: "CORS policy: No 'Access-Control-Allow-Origin'"
-
-**Causa**: CORS não configurado no backend
-
-**Solução**: Adicionar no `Program.cs` do backend:
-
-```csharp
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(builder =>
-    {
-        builder.WithOrigins("http://localhost:3000")
-               .AllowAnyHeader()
-               .AllowAnyMethod();
-    });
-});
-
-app.UseCors(); // Antes de app.UseAuthorization()
+```bash
+cd ../backendSuprimentosPy
+.venv/bin/python -m uvicorn app.main:app --reload
 ```
 
-### Erro: "certificate has expired"
+### Erro 401 em `/suprimentos/...`
 
-**Causa**: Certificado HTTPS auto-assinado
+**Causa**: Sem login ou token expirado
 
-**Solução**: Já configurado no `vite.config.ts` com `secure: false`
+**Solução**: Faça login de novo na tela de login
 
 ### Campo de busca não mostra sugestões
 

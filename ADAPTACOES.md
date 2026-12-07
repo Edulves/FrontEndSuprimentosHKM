@@ -54,15 +54,15 @@ O projeto original utilizava cores personalizadas do Material Design 3. Todas as
 ### Proxy (vite.config.ts)
 ```typescript
 proxy: {
-  '/api': {
-    target: 'https://localhost:7286',
+  '/suprimentos': {
+    target: env.SUPRIMENTOS_API_URL || 'http://localhost:8000',
     changeOrigin: true,
-    secure: false
+    rewrite: (path) => path.replace(/^\/suprimentos/, '')
   }
 }
 ```
 
-Chamadas simplificadas: `axios.get('/api/FornecedoresXMateriais')`
+Chamadas simplificadas: `suprimentosApi.get('/localizador/produtos', { params: { busca } })`
 
 ## 🎯 Funcionalidades Adicionadas
 
@@ -87,7 +87,3 @@ Build otimizado: 209KB → 69KB gzipped com code splitting e tree shaking.
 4. Dark Mode
 5. Internacionalização
 
-## 🐛 Problemas Conhecidos
-
-1. Certificado HTTPS auto-assinado no backend
-2. Configurar CORS no backend para localhost:3000

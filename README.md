@@ -14,7 +14,7 @@ Sistema de localização de fornecedores baseado no Vértice Supply - Gestão ER
 
 - Node.js 18+ 
 - npm ou yarn
-- Backend rodando em `https://localhost:7286`
+- API Python (`../backendSuprimentosPy`) rodando em `http://localhost:8000`
 
 ## 🔧 Instalação
 
@@ -44,37 +44,26 @@ O projeto utiliza um design system baseado no Material Design 3 com as seguintes
 
 ## 🔌 Integração com Backend
 
-O projeto se conecta com o backend em `https://localhost:7286` através de dois endpoints:
+O Localizador de Fornecedores usa a API Python (`../backendSuprimentosPy`), com dados da tabela de negociações.
+Todas as rotas exigem login (`Authorization: Bearer <token>`).
 
-### GET /FornecedoresXMateriais
-Retorna lista de produtos/materiais disponíveis.
-
-**Resposta:**
-```json
-[
-  {
-    "codProduto": 1,
-    "codInternoDoProduto": "string",
-    "codMatFornecedor": 1,
-    "nomeDoMaterial": "string"
-  }
-]
-```
-
-### GET /FornecedoresXMateriais/FornecedoresDeUmMaterial
-Retorna fornecedores de um material específico.
+### GET /localizador/produtos?busca=...&limite=20
+Busca produtos negociados por trecho do nome/código interno ou pelo `cod_produto`.
 
 **Resposta:**
 ```json
 [
   {
-    "codFornecedor": 1,
-    "nomeFornecedor": "string",
-    "codMatFornecedor": "string",
-    "nomeDoProduto": "string"
+    "cod_produto": 1,
+    "produto": "string",
+    "qtde_fornecedores": 1,
+    "qtde_negociacoes": 1
   }
 ]
 ```
+
+### GET /localizador/produtos/{cod_produto}/fornecedores
+Fornecedores que já negociaram o produto (tipos completos em `src/types/api.ts`).
 
 ## 📁 Estrutura do Projeto
 
@@ -108,16 +97,17 @@ src/
 
 ## 🔐 Configuração do Proxy
 
-O Vite está configurado para fazer proxy das requisições `/api/*` para `https://localhost:7286`.
+O Vite está configurado para fazer proxy das requisições `/suprimentos/*` para a API Python
+(padrão `http://localhost:8000`; altere com `SUPRIMENTOS_API_URL` no `.env`).
 
 Isso permite fazer chamadas como:
 ```typescript
-axios.get('/api/FornecedoresXMateriais')
+suprimentosApi.get('/localizador/produtos', { params: { busca: 'arame' } })
 ```
 
 E elas serão redirecionadas para:
 ```
-https://localhost:7286/FornecedoresXMateriais
+http://localhost:8000/localizador/produtos?busca=arame
 ```
 
 ## 📝 Licença

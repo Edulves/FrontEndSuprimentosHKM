@@ -56,9 +56,9 @@
 
 ### API
 - [x] Cliente Axios configurado
-- [x] Proxy para backend (HTTPS)
-- [x] Função getMateriais()
-- [x] Função getFornecedoresDeUmMaterial()
+- [x] Proxy `/suprimentos` para a API Python
+- [x] Função buscarProdutos()
+- [x] Função getFornecedoresDoProduto()
 - [x] Tratamento de erros
 
 ### UI/UX

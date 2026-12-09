@@ -10,6 +10,7 @@ import {
   Carregando,
   Erro,
   Etiqueta,
+  FiltroCancelados,
   FiltroPeriodo,
   GradeKpis,
   Kpi,
@@ -65,7 +66,8 @@ const COLUNAS: Coluna<Solicitacao>[] = [
     cabecalho: 'Situação',
     campo: 'situacao',
     render: (s) => (
-      <span title={s.motivo_recusado ?? ''}>
+      <span title={s.motivo_recusado ?? ''} className="inline-flex flex-wrap gap-1">
+        {s.cancelado && <Etiqueta tom="erro">Cancelada</Etiqueta>}
         <Etiqueta tom={tomSituacao(s.situacao)}>{s.situacao ?? '—'}</Etiqueta>
       </span>
     ),
@@ -92,7 +94,9 @@ const Solicitacoes: React.FC = () => {
         endpoint="GET /resumos/solicitacoes"
       />
 
-      <FiltroPeriodo preset={preset} filtro={filtro} onChange={alterar} />
+      <FiltroPeriodo preset={preset} filtro={filtro} onChange={alterar}>
+        <FiltroCancelados valor={filtro.cancelados} onChange={(c) => alterar(preset, { ...filtro, cancelados: c })} />
+      </FiltroPeriodo>
 
       {erro && <Erro mensagem={erro} />}
 

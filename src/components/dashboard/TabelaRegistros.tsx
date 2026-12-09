@@ -93,6 +93,7 @@ function TabelaRegistros<T>({
             [`${campoData}__max`]: filtro.dt_fim ? `${filtro.dt_fim}T23:59:59` : undefined,
             cod_empresa: filtro.cod_empresa,
           }),
+      cancelados: filtro.cancelados, // ignorado pela API nas tabelas sem coluna `cancelado`
       [campoNumero]: numero || undefined,
       [`${campoBusca}__contem`]: busca || undefined,
       ...(opcao >= 0 ? opcoesFiltro[opcao]?.params : {}),

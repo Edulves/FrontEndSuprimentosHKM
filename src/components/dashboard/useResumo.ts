@@ -8,7 +8,8 @@ export const useFiltroPeriodo = (inicial: Exclude<Preset, 'custom'> = '12m') => 
   const [filtro, setFiltro] = useState<FiltroResumo>(() => filtroDoPreset(inicial));
   const alterar = (p: Preset, f: FiltroResumo) => {
     setPreset(p);
-    setFiltro(f);
+    // os botões de período devolvem um filtro novo: mantém a escolha de cancelados
+    setFiltro((atual) => ({ ...f, cancelados: 'cancelados' in f ? f.cancelados : atual.cancelados }));
   };
   return { preset, filtro, alterar };
 };

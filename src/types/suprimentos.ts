@@ -8,10 +8,14 @@ export interface Pagina<T> {
   itens: T[];
 }
 
+/** Filtro de cancelados (só solicitações e ordens de compra). Sem valor = 'ocultar'. */
+export type Cancelados = 'ocultar' | 'somente' | 'todos';
+
 export interface FiltroResumo {
   dt_inicio?: string; // YYYY-MM-DD
   dt_fim?: string;
   cod_empresa?: number;
+  cancelados?: Cancelados;
 }
 
 export interface Contagem {
@@ -23,6 +27,7 @@ export interface Contagem {
 export interface Solicitacao {
   guid_linha: string;
   cod_empresa: number;
+  cancelado: boolean;
   cod_solicitacao: number;
   cod_interno: string | null;
   produto: string | null;
@@ -60,6 +65,7 @@ export interface OrdemCompra {
   guid_linha: string;
   cod_empresa: number;
   codigo: number;
+  cancelado: boolean;
   cod_interno: string | null;
   descricao: string | null;
   unidade: string | null;

@@ -10,6 +10,7 @@ import {
   Carregando,
   Erro,
   Etiqueta,
+  FiltroCancelados,
   FiltroPeriodo,
   GradeKpis,
   Kpi,
@@ -24,6 +25,7 @@ const COR_SITUACAO: Record<string, string> = {
 };
 
 const situacaoOc = (o: OrdemCompra) => {
+  if (o.cancelado) return <Etiqueta tom="erro">Cancelada</Etiqueta>;
   if (!o.aprovado) return <Etiqueta tom="alerta">Aguardando aprovação</Etiqueta>;
   if (!o.enviado_fornecedor) return <Etiqueta tom="info">Aprovada, não enviada</Etiqueta>;
   return <Etiqueta tom="ok">Enviada</Etiqueta>;
@@ -86,7 +88,9 @@ const OrdensCompra: React.FC = () => {
         endpoint="GET /resumos/ordens_de_compras"
       />
 
-      <FiltroPeriodo preset={preset} filtro={filtro} onChange={alterar} />
+      <FiltroPeriodo preset={preset} filtro={filtro} onChange={alterar}>
+        <FiltroCancelados valor={filtro.cancelados} onChange={(c) => alterar(preset, { ...filtro, cancelados: c })} />
+      </FiltroPeriodo>
 
       {erro && <Erro mensagem={erro} />}
 

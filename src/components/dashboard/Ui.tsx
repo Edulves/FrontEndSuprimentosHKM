@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { isoDate } from '../../utils/format';
 import { getEmpresas } from '../../services/suprimentosApi';
-import type { FiltroResumo } from '../../types/suprimentos';
+import type { Cancelados, FiltroResumo } from '../../types/suprimentos';
 
 // ---------------------------------------------------------------------------
 // Cabeçalho da página (mesmo padrão do HeaderBanner)
@@ -155,6 +155,42 @@ export const FiltroPeriodo: React.FC<FiltroPeriodoProps> = ({ preset, filtro, on
   </section>
   );
 };
+
+// ---------------------------------------------------------------------------
+// Filtro de cancelados (vai dentro do FiltroPeriodo, nas telas com coluna `cancelado`)
+// ---------------------------------------------------------------------------
+const OPCOES_CANCELADOS: { id: Cancelados; nome: string }[] = [
+  { id: 'ocultar', nome: 'Não cancelados' },
+  { id: 'somente', nome: 'Só cancelados' },
+  { id: 'todos', nome: 'Todos' },
+];
+
+interface FiltroCanceladosProps {
+  valor?: Cancelados;
+  onChange: (valor: Cancelados) => void;
+}
+
+export const FiltroCancelados: React.FC<FiltroCanceladosProps> = ({ valor = 'ocultar', onChange }) => (
+  <div className="flex flex-col gap-1">
+    <span className="font-label-sm text-label-sm uppercase text-secondary tracking-wider">Cancelados</span>
+    <div className="flex flex-wrap gap-1 bg-surface-container-low p-1 rounded-lg">
+      {OPCOES_CANCELADOS.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          onClick={() => onChange(o.id)}
+          className={`px-3 h-8 rounded font-label-md text-label-md transition-colors ${
+            valor === o.id
+              ? 'bg-surface-container-lowest text-primary shadow-sm'
+              : 'text-secondary hover:bg-surface-container'
+          }`}
+        >
+          {o.nome}
+        </button>
+      ))}
+    </div>
+  </div>
+);
 
 // ---------------------------------------------------------------------------
 // KPI

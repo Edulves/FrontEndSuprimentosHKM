@@ -24,12 +24,8 @@ const COR_SITUACAO: Record<string, string> = {
   'APROVADA, NÃO ENVIADA': SERIE.agua,
 };
 
-const situacaoOc = (o: OrdemCompra) => {
-  if (o.cancelado) return <Etiqueta tom="erro">Cancelada</Etiqueta>;
-  if (!o.aprovado) return <Etiqueta tom="alerta">Aguardando aprovação</Etiqueta>;
-  if (!o.enviado_fornecedor) return <Etiqueta tom="info">Aprovada, não enviada</Etiqueta>;
-  return <Etiqueta tom="ok">Enviada</Etiqueta>;
-};
+const simNao = (valor: boolean | null | undefined, tomNao: 'alerta' | 'neutro') =>
+  valor ? <Etiqueta tom="ok">Sim</Etiqueta> : <Etiqueta tom={tomNao}>Não</Etiqueta>;
 
 const COLUNAS: Coluna<OrdemCompra>[] = [
   {
@@ -65,7 +61,16 @@ const COLUNAS: Coluna<OrdemCompra>[] = [
     render: (o) => fmtData(o.dt_prevista_entrega),
     className: 'whitespace-nowrap',
   },
-  { cabecalho: 'Situação', campo: 'aprovado', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Aguardando aprovação', params: { aprovado: false } }, { rotulo: 'Aprovada, não enviada', params: { aprovado: true, enviado_fornecedor: false } }, { rotulo: 'Enviada', params: { enviado_fornecedor: true } }] }, render: situacaoOc },
+  {
+    cabecalho: 'Enviado',
+    campo: 'enviado_fornecedor', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Sim', params: { enviado_fornecedor: true } }, { rotulo: 'Não', params: { enviado_fornecedor: false } }] },
+    render: (o) => simNao(o.enviado_fornecedor, 'neutro'),
+  },
+  {
+    cabecalho: 'Aprovado',
+    campo: 'aprovado', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Sim', params: { aprovado: true } }, { rotulo: 'Não', params: { aprovado: false } }] },
+    render: (o) => simNao(o.aprovado, 'alerta'),
+  },
 ];
 
 const OrdensCompra: React.FC = () => {

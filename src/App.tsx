@@ -7,14 +7,20 @@ import Negociacoes from './pages/Negociacoes';
 import OrdensCompra from './pages/OrdensCompra';
 import Compras from './pages/Compras';
 import Login from './pages/Login';
+import AtualizarDados from './pages/AtualizarDados';
 import { useEffect, useState } from 'react';
-import { getToken } from './services/auth';
+import { getToken, isAdmin } from './services/auth';
+import { atualizarPerfil } from './services/suprimentosApi';
 
 function App() {
   const [logado, setLogado] = useState(() => !!getToken());
+  const [admin, setAdmin] = useState(isAdmin);
 
   useEffect(() => {
-    const atualizar = () => setLogado(!!getToken());
+    const atualizar = () => {
+      setLogado(!!getToken());
+      setAdmin(isAdmin());
+    };
     window.addEventListener('hkm-auth', atualizar);
     window.addEventListener('storage', atualizar);
     return () => {
@@ -23,11 +29,16 @@ function App() {
     };
   }, []);
 
+  // Confere o perfil (admin) na API ao entrar ou recarregar a página.
+  useEffect(() => {
+    if (logado) atualizarPerfil().catch(() => undefined);
+  }, [logado]);
+
   if (!logado) return <Login />;
 
   return (
     <BrowserRouter>
-      <MainLayout>
+      <MainLayout admin={admin}>
         <Routes>
           <Route path="/" element={<LocalizadorFornecedores />} />
           <Route path="/solicitacoes" element={<Solicitacoes />} />
@@ -35,6 +46,7 @@ function App() {
           <Route path="/negociacoes" element={<Negociacoes />} />
           <Route path="/ordens-de-compra" element={<OrdensCompra />} />
           <Route path="/compras" element={<Compras />} />
+          {admin && <Route path="/atualizar-dados" element={<AtualizarDados />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </MainLayout>

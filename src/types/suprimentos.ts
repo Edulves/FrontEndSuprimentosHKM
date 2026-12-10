@@ -219,3 +219,26 @@ export interface Rastreio {
 }
 
 export type Vinculos = Record<string, { anterior: NumeroEtapa[]; proxima: NumeroEtapa[] }>;
+
+// ---------------------------------------------------------------------------
+// Atualização de dados (POST /importacao/arquivos)
+// ---------------------------------------------------------------------------
+export type TabelaImportacao =
+  | 'cotacoes'
+  | 'solicitacoes'
+  | 'negociacoes'
+  | 'ordens_de_compras'
+  | 'compras'
+  | 'compras_ordemcompras';
+
+export interface ResultadoImportacao {
+  tabela: TabelaImportacao;
+  arquivo: string;
+  linhas_lidas: number;
+  linhas_inseridas: number;
+  linhas_atualizadas: number;
+  linhas_sem_alteracao: number;
+  duplicadas_descartadas: number;
+  fks_orfas_anuladas: Record<string, number>;
+  segundos: number;
+}

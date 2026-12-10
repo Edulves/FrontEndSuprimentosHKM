@@ -19,7 +19,7 @@ const ItemMenu: React.FC<{ para: string; icone: string; rotulo: string }> = ({ p
   </NavLink>
 );
 
-const Sidebar: React.FC = () => {
+const Sidebar: React.FC<{ admin?: boolean }> = ({ admin = false }) => {
   return (
     <aside className="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
       <div className="flex flex-col">
@@ -65,6 +65,19 @@ const Sidebar: React.FC = () => {
           <ItemMenu para="/ordens-de-compra" icone="shopping_cart_checkout" rotulo="Ordens de Compra" />
           <ItemMenu para="/compras" icone="inventory" rotulo="Compras" />
         </nav>
+
+        {admin && (
+          <>
+            <div className="px-3 pt-4 pb-2">
+              <span className="px-2 font-label-sm text-label-sm uppercase text-outline tracking-wider">
+                Administração
+              </span>
+            </div>
+            <nav className="flex flex-col gap-1 px-3">
+              <ItemMenu para="/atualizar-dados" icone="cloud_upload" rotulo="Atualizar dados" />
+            </nav>
+          </>
+        )}
       </div>
 
       {/* Rodapé: usuário logado e sair */}

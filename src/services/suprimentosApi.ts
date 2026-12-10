@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getToken, sair } from './auth';
+import { getToken, sair, setAdmin } from './auth';
 import type {
   Empresa,
   Etapa,
@@ -10,6 +10,8 @@ import type {
   ResumoOrdens,
   ResumoSolicitacoes,
   Rastreio,
+  ResultadoImportacao,
+  TabelaImportacao,
   Vinculos,
 } from '../types/suprimentos';
 
@@ -86,3 +88,32 @@ export const getVinculos = async (etapa: Etapa, guids: string[]): Promise<Vincul
 };
 
 export default suprimentosApi;
+
+/** Atualiza o flag de admin a partir da API (sessões abertas antes de o flag existir). */
+export const atualizarPerfil = async (): Promise<void> => {
+  const { data } = await suprimentosApi.get<{ usuario: string; admin: boolean }>('/auth/me');
+  setAdmin(data.admin);
+};
+
+/**
+ * Envia as planilhas .xlsx (uma por tabela) para atualizar o banco (upsert, só admin).
+ * Linhas novas são inseridas, as existentes atualizadas; nada é apagado.
+ */
+export const importarPlanilhas = async (
+  arquivos: Partial<Record<TabelaImportacao, File>>,
+  onEnvio?: (percentual: number) => void
+): Promise<ResultadoImportacao[]> => {
+  const form = new FormData();
+  for (const [tabela, arquivo] of Object.entries(arquivos)) {
+    if (arquivo) form.append(tabela, arquivo);
+  }
+  const { data } = await suprimentosApi.post<{ status: string; tabelas: ResultadoImportacao[] }>(
+    '/importacao/arquivos',
+    form,
+    {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => onEnvio?.(e.total ? Math.round((e.loaded / e.total) * 100) : 0),
+    }
+  );
+  return data.tabelas;
+};

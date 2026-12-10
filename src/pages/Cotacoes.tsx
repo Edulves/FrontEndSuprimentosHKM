@@ -39,13 +39,13 @@ const hojeIso = () => new Date().toISOString().slice(0, 19);
 const COLUNAS: Coluna<Cotacao>[] = [
   {
     cabecalho: 'Nº',
-    campo: 'codigo',
+    campo: 'codigo', filtro: { tipo: 'numero', campo: 'codigo' },
     render: (c) => <span className="font-mono text-[13px] font-semibold text-primary">{c.codigo}</span>,
   },
-  { cabecalho: 'Data', campo: 'data', render: (c) => fmtData(c.data), className: 'whitespace-nowrap' },
+  { cabecalho: 'Data', campo: 'data', filtro: { tipo: 'data', campo: 'data' }, render: (c) => fmtData(c.data), className: 'whitespace-nowrap' },
   {
     cabecalho: 'Produto',
-    campo: 'descricao',
+    campo: 'descricao', filtro: { tipo: 'texto', campo: 'descricao' },
     render: (c) => (
       <div className="flex flex-col max-w-[420px]">
         <span className="font-medium truncate" title={c.descricao ?? ''}>{c.descricao ?? '—'}</span>
@@ -53,10 +53,10 @@ const COLUNAS: Coluna<Cotacao>[] = [
       </div>
     ),
   },
-  { cabecalho: 'Qtde', campo: 'qtde', alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => `${fmtNum(c.qtde)} ${c.unidade ?? ''}` },
-  { cabecalho: 'Validade', campo: 'dt_validade', render: (c) => fmtData(c.dt_validade), className: 'whitespace-nowrap' },
-  { cabecalho: 'Situação', campo: 'gerado_ordem_compra', render: situacaoCotacao },
-  { cabecalho: 'Empresa', campo: 'cod_empresa', render: (c) => c.cod_empresa },
+  { cabecalho: 'Qtde', campo: 'qtde', filtro: { tipo: 'faixa', campo: 'qtde' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => `${fmtNum(c.qtde)} ${c.unidade ?? ''}` },
+  { cabecalho: 'Validade', campo: 'dt_validade', filtro: { tipo: 'data', campo: 'dt_validade' }, render: (c) => fmtData(c.dt_validade), className: 'whitespace-nowrap' },
+  { cabecalho: 'Situação', campo: 'gerado_ordem_compra', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Com OC', params: { gerado_ordem_compra: true } }, { rotulo: 'Em aberto', params: { gerado_ordem_compra: false, dt_validade__min: hojeIso() } }, { rotulo: 'Vencida sem OC', params: { gerado_ordem_compra: false, dt_validade__max: hojeIso() } }] }, render: situacaoCotacao },
+  { cabecalho: 'Empresa', campo: 'cod_empresa', filtro: { tipo: 'numero', campo: 'cod_empresa' }, render: (c) => c.cod_empresa },
 ];
 
 const Cotacoes: React.FC = () => {
@@ -173,8 +173,6 @@ const Cotacoes: React.FC = () => {
         chave={(c) => c.guid_linha}
         filtro={filtro}
         campoData="data"
-        campoBusca="descricao"
-        placeholderBusca="Buscar produto..."
         opcoesFiltro={[
           { rotulo: 'Com OC', params: { gerado_ordem_compra: true } },
           { rotulo: 'Sem OC', params: { gerado_ordem_compra: false } },

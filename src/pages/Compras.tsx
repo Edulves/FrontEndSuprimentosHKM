@@ -19,13 +19,13 @@ import { useFiltroPeriodo, useResumo } from '../components/dashboard/useResumo';
 const COLUNAS: Coluna<Compra>[] = [
   {
     cabecalho: 'Compra',
-    campo: 'codigo',
+    campo: 'codigo', filtro: { tipo: 'numero', campo: 'codigo' },
     render: (c) => <span className="font-mono text-[13px] font-semibold text-primary">{c.codigo}</span>,
   },
-  { cabecalho: 'Lançamento', campo: 'dt_lancamento', render: (c) => fmtData(c.dt_lancamento), className: 'whitespace-nowrap' },
+  { cabecalho: 'Lançamento', campo: 'dt_lancamento', filtro: { tipo: 'data', campo: 'dt_lancamento' }, render: (c) => fmtData(c.dt_lancamento), className: 'whitespace-nowrap' },
   {
     cabecalho: 'NF',
-    campo: 'n_nf',
+    campo: 'n_nf', filtro: { tipo: 'numero', campo: 'n_nf' },
     render: (c) => (
       <div className="flex flex-col">
         <span className="font-mono text-[12px]">{c.n_nf ?? '—'}</span>
@@ -35,7 +35,7 @@ const COLUNAS: Coluna<Compra>[] = [
   },
   {
     cabecalho: 'Produto',
-    campo: 'produto',
+    campo: 'produto', filtro: { tipo: 'texto', campo: 'produto' },
     render: (c) => (
       <div className="flex flex-col max-w-[380px]">
         <span className="font-medium truncate" title={c.produto ?? ''}>{c.produto ?? '—'}</span>
@@ -43,11 +43,11 @@ const COLUNAS: Coluna<Compra>[] = [
       </div>
     ),
   },
-  { cabecalho: 'Qtde', campo: 'qtde', alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => `${fmtNum(c.qtde)} ${c.unidade ?? ''}` },
-  { cabecalho: 'Vl. unitário', campo: 'vl_unitario', alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => fmtMoeda(c.vl_unitario) },
-  { cabecalho: 'Total', campo: 'total', alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => <strong>{fmtMoeda(c.total)}</strong> },
-  { cabecalho: 'Recebimento', campo: 'dt_recebimento', render: (c) => fmtData(c.dt_recebimento), className: 'whitespace-nowrap' },
-  { cabecalho: 'Usuário', campo: 'usuario', render: (c) => c.usuario ?? '—' },
+  { cabecalho: 'Qtde', campo: 'qtde', filtro: { tipo: 'faixa', campo: 'qtde' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => `${fmtNum(c.qtde)} ${c.unidade ?? ''}` },
+  { cabecalho: 'Vl. unitário', campo: 'vl_unitario', filtro: { tipo: 'faixa', campo: 'vl_unitario' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => fmtMoeda(c.vl_unitario) },
+  { cabecalho: 'Total', campo: 'total', filtro: { tipo: 'faixa', campo: 'total' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => <strong>{fmtMoeda(c.total)}</strong> },
+  { cabecalho: 'Recebimento', campo: 'dt_recebimento', filtro: { tipo: 'data', campo: 'dt_recebimento' }, render: (c) => fmtData(c.dt_recebimento), className: 'whitespace-nowrap' },
+  { cabecalho: 'Usuário', campo: 'usuario', filtro: { tipo: 'texto', campo: 'usuario' }, render: (c) => c.usuario ?? '—' },
 ];
 
 const Compras: React.FC = () => {
@@ -157,8 +157,6 @@ const Compras: React.FC = () => {
         chave={(c) => c.guid_linha}
         filtro={filtro}
         campoData="dt_lancamento"
-        campoBusca="produto"
-        placeholderBusca="Buscar produto..."
         opcoesFiltro={[
           { rotulo: 'Recebidas', params: { dt_recebimento__nulo: false } },
           { rotulo: 'Sem data de recebimento', params: { dt_recebimento__nulo: true } },

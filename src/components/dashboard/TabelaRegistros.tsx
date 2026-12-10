@@ -1,4 +1,5 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { getVinculos, listar, type Tabela } from '../../services/suprimentosApi';
 import type { FiltroResumo, Pagina, Vinculos } from '../../types/suprimentos';
@@ -13,11 +14,176 @@ export interface Coluna<T> {
   render: (linha: T) => ReactNode;
   className?: string;
   alinhar?: 'esq' | 'dir';
+  filtro?: FiltroColuna;
 }
 
 export interface OpcaoFiltro {
   rotulo: string;
   params: Record<string, string | boolean>;
+}
+
+/** Filtro da coluna, aberto pelo ícone de funil no cabeçalho. */
+export type FiltroColuna =
+  | { tipo: 'texto'; campo: string } // campo__contem
+  | { tipo: 'numero'; campo: string } // campo = valor (inteiro)
+  | { tipo: 'faixa'; campo: string } // campo__min / campo__max (números)
+  | { tipo: 'data'; campo: string } // campo__min / campo__max (datas)
+  | { tipo: 'opcoes'; opcoes: OpcaoFiltro[] };
+
+/** Chave no estado de filtros: o próprio nome do parâmetro, ou `#cabeçalho` para as opções. */
+const chaveOpcoes = (cabecalho: string) => `#${cabecalho}`;
+
+const estiloFiltro =
+  'h-9 w-full min-w-0 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm border border-surface-container-high focus:border-primary-container focus:ring-2 focus:ring-primary-container outline-none';
+const LARGURA_POPOVER = 260;
+
+/** Chaves de estado usadas pelo filtro da coluna (para saber se está ativo e para limpar). */
+function chavesDoFiltro(coluna: { cabecalho: string; filtro?: FiltroColuna }): string[] {
+  const f = coluna.filtro;
+  if (!f) return [];
+  if (f.tipo === 'opcoes') return [chaveOpcoes(coluna.cabecalho)];
+  if (f.tipo === 'texto') return [`${f.campo}__contem`];
+  if (f.tipo === 'numero') return [f.campo];
+  return [`${f.campo}__min`, `${f.campo}__max`];
+}
+
+function montarParams<T>(colunas: Coluna<T>[], valores: Record<string, string>) {
+  const params: Record<string, string | boolean> = {};
+  for (const [k, v] of Object.entries(valores)) if (v && !k.startsWith('#')) params[k] = v;
+  for (const c of colunas) {
+    const f = c.filtro;
+    if (f?.tipo === 'data' && params[`${f.campo}__max`]) params[`${f.campo}__max`] += 'T23:59:59';
+    if (f?.tipo === 'opcoes') {
+      const i = valores[chaveOpcoes(c.cabecalho)];
+      if (i) Object.assign(params, f.opcoes[Number(i)]?.params);
+    }
+  }
+  return params;
+}
+
+interface FiltroCelulaProps {
+  coluna: { cabecalho: string; filtro?: FiltroColuna };
+  valores: Record<string, string>;
+  alterar: (chave: string, valor: string, imediato?: boolean) => void;
+}
+
+const Rotulo = ({ texto, children }: { texto: string; children: ReactNode }) => (
+  <label className="flex flex-col gap-1 font-label-sm text-label-sm text-secondary">
+    {texto}
+    {children}
+  </label>
+);
+
+function FiltroCelula({ coluna, valores, alterar }: FiltroCelulaProps) {
+  const f = coluna.filtro;
+  if (!f) return null;
+
+  if (f.tipo === 'opcoes') {
+    const chave = chaveOpcoes(coluna.cabecalho);
+    return (
+      <select autoFocus value={valores[chave] ?? ''} onChange={(e) => alterar(chave, e.target.value, true)} className={estiloFiltro}>
+        <option value="">Todos</option>
+        {f.opcoes.map((o, i) => (
+          <option key={o.rotulo} value={i}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (f.tipo === 'texto') {
+    const chave = `${f.campo}__contem`;
+    return <input autoFocus value={valores[chave] ?? ''} onChange={(e) => alterar(chave, e.target.value)} placeholder="Contém..." className={estiloFiltro} />;
+  }
+  if (f.tipo === 'numero') {
+    return (
+      <input
+        autoFocus
+        value={valores[f.campo] ?? ''}
+        onChange={(e) => alterar(f.campo, e.target.value.replace(/\D/g, ''))}
+        inputMode="numeric"
+        placeholder="Número exato"
+        className={`${estiloFiltro} font-mono`}
+      />
+    );
+  }
+  const min = `${f.campo}__min`;
+  const max = `${f.campo}__max`;
+  if (f.tipo === 'data') {
+    return (
+      <div className="flex flex-col gap-2">
+        <Rotulo texto="De">
+          <input autoFocus type="date" value={valores[min] ?? ''} onChange={(e) => alterar(min, e.target.value, true)} className={estiloFiltro} />
+        </Rotulo>
+        <Rotulo texto="Até">
+          <input type="date" value={valores[max] ?? ''} onChange={(e) => alterar(max, e.target.value, true)} className={estiloFiltro} />
+        </Rotulo>
+      </div>
+    );
+  }
+  const numerico = (v: string) => v.replace(',', '.').replace(/[^\d.]/g, '');
+  return (
+    <div className="flex gap-2">
+      <Rotulo texto="Mínimo">
+        <input autoFocus value={valores[min] ?? ''} onChange={(e) => alterar(min, numerico(e.target.value))} inputMode="decimal" className={estiloFiltro} />
+      </Rotulo>
+      <Rotulo texto="Máximo">
+        <input value={valores[max] ?? ''} onChange={(e) => alterar(max, numerico(e.target.value))} inputMode="decimal" className={estiloFiltro} />
+      </Rotulo>
+    </div>
+  );
+}
+
+const posicaoPopover = (ancora: HTMLElement) => {
+  const r = ancora.getBoundingClientRect();
+  return { top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - LARGURA_POPOVER - 8)) };
+};
+
+/** Caixa flutuante com o filtro de uma coluna. Fica no body (position: fixed) para não ser cortada pelo scroll da tabela. */
+function FiltroPopover({ ancora, titulo, fechar, limpar, children }: { ancora: HTMLElement; titulo: string; fechar: () => void; limpar: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState(() => posicaoPopover(ancora));
+
+  useEffect(() => {
+    const atualizar = () => setPos(posicaoPopover(ancora));
+    const fora = (e: MouseEvent) => {
+      const alvo = e.target as Node;
+      if (!ref.current?.contains(alvo) && !ancora.contains(alvo)) fechar();
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || (e.key === 'Enter' && ref.current?.contains(e.target as Node))) fechar();
+    };
+    window.addEventListener('scroll', atualizar, true);
+    window.addEventListener('resize', atualizar);
+    document.addEventListener('mousedown', fora);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      window.removeEventListener('scroll', atualizar, true);
+      window.removeEventListener('resize', atualizar);
+      document.removeEventListener('mousedown', fora);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [ancora, fechar]);
+
+  return createPortal(
+    <div
+      ref={ref}
+      style={{ position: 'fixed', top: pos.top, left: pos.left, width: LARGURA_POPOVER }}
+      className="z-50 p-3 flex flex-col gap-3 rounded-xl bg-surface-container-lowest shadow-lg border border-surface-container-high"
+    >
+      <span className="font-label-md text-label-md text-on-surface font-semibold">Filtrar {titulo.toLowerCase()}</span>
+      {children}
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={limpar} className="h-8 px-3 rounded-lg text-secondary font-label-md text-label-md hover:bg-surface-container">
+          Limpar
+        </button>
+        <button type="button" onClick={fechar} className="h-8 px-3 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90">
+          OK
+        </button>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 interface TabelaRegistrosProps<T> {
@@ -28,8 +194,6 @@ interface TabelaRegistrosProps<T> {
   chave: (linha: T) => string;
   filtro: FiltroResumo;
   campoData: string;
-  campoBusca: string;
-  placeholderBusca: string;
   opcoesFiltro?: OpcaoFiltro[];
 }
 
@@ -43,20 +207,38 @@ function TabelaRegistros<T>({
   chave,
   filtro,
   campoData,
-  campoBusca,
-  placeholderBusca,
   opcoesFiltro = [],
 }: TabelaRegistrosProps<T>) {
   const [pagina, setPagina] = useState(1);
-  const [texto, setTexto] = useState('');
-  const [busca, setBusca] = useState('');
   const [opcao, setOpcao] = useState(-1);
-  const [numeroTexto, setNumeroTexto] = useState('');
-  const [numero, setNumero] = useState('');
+  // valores digitados nos filtros das colunas e os já aplicados (com debounce)
+  const [entrada, setEntrada] = useState<Record<string, string>>({});
+  const [aplicado, setAplicado] = useState<Record<string, string>>({});
   const [vinculos, setVinculos] = useState<Vinculos>({});
   const origem = useOrigemRastreio();
   const chaveRastreio = chaveOrigem(origem);
   const campoNumero = META_ETAPA[tabela].campoNumero;
+  const chaveAplicado = JSON.stringify(aplicado);
+  const temFiltroColuna = Object.values(entrada).some(Boolean);
+
+  const alterarFiltro = (chave: string, valor: string, imediato = false) => {
+    setEntrada((e) => ({ ...e, [chave]: valor }));
+    if (imediato) setAplicado((a) => ({ ...a, [chave]: valor.trim() }));
+  };
+  const limparFiltros = () => {
+    setEntrada({});
+    setAplicado({});
+  };
+  // filtro de coluna aberto no momento (cabeçalho + botão onde a caixa se ancora)
+  const [aberto, setAberto] = useState<{ cabecalho: string; ancora: HTMLElement } | null>(null);
+  const fecharFiltro = useCallback(() => setAberto(null), []);
+  const colunaAberta = aberto ? colunas.find((c) => c.cabecalho === aberto.cabecalho) : undefined;
+  const limparColuna = (c: Coluna<T>) => {
+    const chaves = chavesDoFiltro(c);
+    const sem = (v: Record<string, string>) => Object.fromEntries(Object.entries(v).filter(([k]) => !chaves.includes(k)));
+    setEntrada(sem);
+    setAplicado(sem);
+  };
   const idx = ETAPAS.indexOf(tabela);
   const anterior = idx > 0 ? ETAPAS[idx - 1] : null;
   const proxima = idx < ETAPAS.length - 1 ? ETAPAS[idx + 1] : null;
@@ -67,14 +249,14 @@ function TabelaRegistros<T>({
   // debounce da busca
   useEffect(() => {
     const t = setTimeout(() => {
-      setBusca(texto.trim());
-      setNumero(numeroTexto.trim());
+      const limpo = Object.fromEntries(Object.entries(entrada).map(([k, v]) => [k, v.trim()]));
+      setAplicado((a) => (JSON.stringify(a) === JSON.stringify(limpo) ? a : limpo));
     }, 400);
     return () => clearTimeout(t);
-  }, [texto, numeroTexto]);
+  }, [entrada]);
 
   // volta para a página 1 quando qualquer filtro muda
-  useEffect(() => setPagina(1), [busca, numero, opcao, filtro, chaveRastreio]);
+  useEffect(() => setPagina(1), [chaveAplicado, opcao, filtro, chaveRastreio]);
 
   useEffect(() => {
     let ativo = true;
@@ -94,9 +276,9 @@ function TabelaRegistros<T>({
             cod_empresa: filtro.cod_empresa,
           }),
       cancelados: filtro.cancelados, // ignorado pela API nas tabelas sem coluna `cancelado`
-      [campoNumero]: numero || undefined,
-      [`${campoBusca}__contem`]: busca || undefined,
       ...(opcao >= 0 ? opcoesFiltro[opcao]?.params : {}),
+      // filtros das colunas por último: um filtro de data na coluna substitui o período do painel
+      ...montarParams(colunas, aplicado),
     })
       .then((d) => {
         if (!ativo) return;
@@ -112,7 +294,7 @@ function TabelaRegistros<T>({
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabela, pagina, busca, numero, opcao, filtro, campoData, campoBusca, chaveRastreio]);
+  }, [tabela, pagina, chaveAplicado, opcao, filtro, campoData, chaveRastreio]);
 
   const totalPaginas = dados?.total_paginas ?? 0;
 
@@ -191,25 +373,16 @@ function TabelaRegistros<T>({
               ))}
             </select>
           )}
-          <input
-            value={numeroTexto}
-            onChange={(e) => setNumeroTexto(e.target.value.replace(/\D/g, ''))}
-            inputMode="numeric"
-            placeholder="Nº"
-            title={`Filtrar pelo número (${campoNumero})`}
-            className="h-9 w-24 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-mono text-body-sm border border-surface-container-high focus:border-primary-container focus:ring-2 focus:ring-primary-container outline-none"
-          />
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[18px]">
-              search
-            </span>
-            <input
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              placeholder={placeholderBusca}
-              className="h-9 w-64 pl-9 pr-3 rounded-lg bg-surface-container-lowest text-on-surface font-body-sm text-body-sm border border-surface-container-high focus:border-primary-container focus:ring-2 focus:ring-primary-container outline-none"
-            />
-          </div>
+          {temFiltroColuna && (
+            <button
+              type="button"
+              onClick={limparFiltros}
+              className="h-9 px-3 rounded-lg flex items-center gap-1 text-primary font-label-md text-label-md hover:bg-surface-container"
+            >
+              <span className="material-symbols-outlined text-[18px]">filter_alt_off</span>
+              Limpar filtros
+            </button>
+          )}
         </div>
       </div>
 
@@ -234,19 +407,45 @@ function TabelaRegistros<T>({
           <table className="w-full text-left border-collapse">
             <thead className="bg-surface-container-low text-secondary font-label-md text-label-md uppercase tracking-wider">
               <tr>
-                {todasColunas.map((c) => (
-                  <th
-                    key={c.cabecalho}
-                    className={`py-3 px-4 whitespace-nowrap ${c.alinhar === 'dir' ? 'text-right' : ''} ${c.className ?? ''}`}
-                  >
-                    {c.cabecalho}
-                    {c.campo && (
-                      <span className="block font-mono text-[10px] text-outline lowercase font-normal tracking-normal">
-                        {c.campo}
-                      </span>
-                    )}
-                  </th>
-                ))}
+                {todasColunas.map((c) => {
+                  const ativo = chavesDoFiltro(c).some((k) => entrada[k]);
+                  const estaAberto = aberto?.cabecalho === c.cabecalho;
+                  return (
+                    <th
+                      key={c.cabecalho}
+                      className={`py-3 px-4 whitespace-nowrap ${c.alinhar === 'dir' ? 'text-right' : ''} ${c.className ?? ''}`}
+                    >
+                      <div className={`flex items-start gap-1 ${c.alinhar === 'dir' ? 'justify-end' : ''}`}>
+                        <div>
+                          {c.cabecalho}
+                          {c.campo && (
+                            <span className="block font-mono text-[10px] text-outline lowercase font-normal tracking-normal">
+                              {c.campo}
+                            </span>
+                          )}
+                        </div>
+                        {c.filtro && (
+                          <button
+                            type="button"
+                            onClick={(e) => setAberto(estaAberto ? null : { cabecalho: c.cabecalho, ancora: e.currentTarget })}
+                            title={ativo ? 'Filtro ativo: clique para alterar' : `Filtrar ${c.cabecalho.toLowerCase()}`}
+                            aria-label={`Filtrar ${c.cabecalho.toLowerCase()}`}
+                            aria-expanded={estaAberto}
+                            className={`h-6 w-6 shrink-0 rounded flex items-center justify-center transition-colors ${
+                              ativo
+                                ? 'bg-primary text-on-primary'
+                                : estaAberto
+                                  ? 'bg-surface-container text-primary'
+                                  : 'text-outline hover:bg-surface-container hover:text-primary'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-[16px]">filter_alt</span>
+                          </button>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-container-high/60 font-body-sm text-body-sm">
@@ -301,6 +500,11 @@ function TabelaRegistros<T>({
           ))}
         </div>
       </div>
+      {aberto && colunaAberta && !erro && (
+        <FiltroPopover ancora={aberto.ancora} titulo={colunaAberta.cabecalho} fechar={fecharFiltro} limpar={() => limparColuna(colunaAberta)}>
+          <FiltroCelula coluna={colunaAberta} valores={entrada} alterar={alterarFiltro} />
+        </FiltroPopover>
+      )}
     </section>
   );
 }

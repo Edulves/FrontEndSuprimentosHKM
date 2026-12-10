@@ -36,13 +36,13 @@ const tomSituacao = (s: string | null) =>
 const COLUNAS: Coluna<Solicitacao>[] = [
   {
     cabecalho: 'Nº',
-    campo: 'cod_solicitacao',
+    campo: 'cod_solicitacao', filtro: { tipo: 'numero', campo: 'cod_solicitacao' },
     render: (s) => <span className="font-mono text-[13px] font-semibold text-primary">{s.cod_solicitacao}</span>,
   },
-  { cabecalho: 'Data', campo: 'dt_solicitacao', render: (s) => fmtData(s.dt_solicitacao), className: 'whitespace-nowrap' },
+  { cabecalho: 'Data', campo: 'dt_solicitacao', filtro: { tipo: 'data', campo: 'dt_solicitacao' }, render: (s) => fmtData(s.dt_solicitacao), className: 'whitespace-nowrap' },
   {
     cabecalho: 'Produto',
-    campo: 'produto',
+    campo: 'produto', filtro: { tipo: 'texto', campo: 'produto' },
     render: (s) => (
       <div className="flex flex-col max-w-[380px]">
         <span className="font-medium truncate" title={s.produto ?? ''}>{s.produto ?? '—'}</span>
@@ -50,11 +50,11 @@ const COLUNAS: Coluna<Solicitacao>[] = [
       </div>
     ),
   },
-  { cabecalho: 'Qtde', campo: 'qtde', alinhar: 'dir', className: 'whitespace-nowrap', render: (s) => `${fmtNum(s.qtde)} ${s.unidade ?? ''}` },
-  { cabecalho: 'Solicitante', campo: 'solicitante', render: (s) => s.solicitante ?? '—' },
+  { cabecalho: 'Qtde', campo: 'qtde', filtro: { tipo: 'faixa', campo: 'qtde' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (s) => `${fmtNum(s.qtde)} ${s.unidade ?? ''}` },
+  { cabecalho: 'Solicitante', campo: 'solicitante', filtro: { tipo: 'texto', campo: 'solicitante' }, render: (s) => s.solicitante ?? '—' },
   {
     cabecalho: 'Prioridade',
-    campo: 'pioridade',
+    campo: 'pioridade', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Urgente', params: { pioridade: 'URGENTE' } }, { rotulo: 'Alta', params: { pioridade: 'ALTA' } }, { rotulo: 'Normal', params: { pioridade: 'NORMAL' } }] },
     render: (s) =>
       s.pioridade ? (
         <Etiqueta tom={s.pioridade === 'URGENTE' ? 'erro' : s.pioridade === 'ALTA' ? 'alerta' : 'neutro'}>{s.pioridade}</Etiqueta>
@@ -64,7 +64,7 @@ const COLUNAS: Coluna<Solicitacao>[] = [
   },
   {
     cabecalho: 'Situação',
-    campo: 'situacao',
+    campo: 'situacao', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Aprovado', params: { situacao: 'APROVADO' } }, { rotulo: 'Recusado', params: { situacao: 'RECUSADO' } }, { rotulo: 'Pendente', params: { situacao: 'PENDENTE' } }] },
     render: (s) => (
       <span title={s.motivo_recusado ?? ''} className="inline-flex flex-wrap gap-1">
         {s.cancelado && <Etiqueta tom="erro">Cancelada</Etiqueta>}
@@ -74,7 +74,7 @@ const COLUNAS: Coluna<Solicitacao>[] = [
   },
   {
     cabecalho: 'Cotação',
-    campo: 'gerado_cotacao',
+    campo: 'gerado_cotacao', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Gerada', params: { gerado_cotacao: true } }, { rotulo: 'Não gerada', params: { gerado_cotacao: false } }] },
     render: (s) => (s.gerado_cotacao ? <Etiqueta tom="info">Gerada</Etiqueta> : <span className="text-outline">—</span>),
   },
 ];
@@ -193,8 +193,6 @@ const Solicitacoes: React.FC = () => {
         chave={(s) => s.guid_linha}
         filtro={filtro}
         campoData="dt_solicitacao"
-        campoBusca="produto"
-        placeholderBusca="Buscar produto..."
         opcoesFiltro={[
           { rotulo: 'Aprovadas', params: { situacao: 'APROVADO' } },
           { rotulo: 'Recusadas', params: { situacao: 'RECUSADO' } },

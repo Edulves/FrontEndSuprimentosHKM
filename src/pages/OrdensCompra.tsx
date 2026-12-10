@@ -34,13 +34,13 @@ const situacaoOc = (o: OrdemCompra) => {
 const COLUNAS: Coluna<OrdemCompra>[] = [
   {
     cabecalho: 'OC',
-    campo: 'codigo',
+    campo: 'codigo', filtro: { tipo: 'numero', campo: 'codigo' },
     render: (o) => <span className="font-mono text-[13px] font-semibold text-primary">{o.codigo}</span>,
   },
-  { cabecalho: 'Data', campo: 'data', render: (o) => fmtData(o.data), className: 'whitespace-nowrap' },
+  { cabecalho: 'Data', campo: 'data', filtro: { tipo: 'data', campo: 'data' }, render: (o) => fmtData(o.data), className: 'whitespace-nowrap' },
   {
     cabecalho: 'Fornecedor',
-    campo: 'fornecedor',
+    campo: 'fornecedor', filtro: { tipo: 'texto', campo: 'fornecedor' },
     render: (o) => (
       <span className="font-medium block max-w-[240px] truncate" title={o.fornecedor ?? ''}>
         {o.fornecedor ?? '—'}
@@ -49,7 +49,7 @@ const COLUNAS: Coluna<OrdemCompra>[] = [
   },
   {
     cabecalho: 'Produto',
-    campo: 'descricao',
+    campo: 'descricao', filtro: { tipo: 'texto', campo: 'descricao' },
     render: (o) => (
       <div className="flex flex-col max-w-[320px]">
         <span className="truncate" title={o.descricao ?? ''}>{o.descricao ?? '—'}</span>
@@ -57,15 +57,15 @@ const COLUNAS: Coluna<OrdemCompra>[] = [
       </div>
     ),
   },
-  { cabecalho: 'Qtde', campo: 'qtde', alinhar: 'dir', className: 'whitespace-nowrap', render: (o) => `${fmtNum(o.qtde)} ${o.unidade ?? ''}` },
-  { cabecalho: 'Total', campo: 'total', alinhar: 'dir', className: 'whitespace-nowrap', render: (o) => <strong>{fmtMoeda(o.total)}</strong> },
+  { cabecalho: 'Qtde', campo: 'qtde', filtro: { tipo: 'faixa', campo: 'qtde' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (o) => `${fmtNum(o.qtde)} ${o.unidade ?? ''}` },
+  { cabecalho: 'Total', campo: 'total', filtro: { tipo: 'faixa', campo: 'total' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (o) => <strong>{fmtMoeda(o.total)}</strong> },
   {
     cabecalho: 'Entrega prevista',
-    campo: 'dt_prevista_entrega',
+    campo: 'dt_prevista_entrega', filtro: { tipo: 'data', campo: 'dt_prevista_entrega' },
     render: (o) => fmtData(o.dt_prevista_entrega),
     className: 'whitespace-nowrap',
   },
-  { cabecalho: 'Situação', campo: 'aprovado', render: situacaoOc },
+  { cabecalho: 'Situação', campo: 'aprovado', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Aguardando aprovação', params: { aprovado: false } }, { rotulo: 'Aprovada, não enviada', params: { aprovado: true, enviado_fornecedor: false } }, { rotulo: 'Enviada', params: { enviado_fornecedor: true } }] }, render: situacaoOc },
 ];
 
 const OrdensCompra: React.FC = () => {
@@ -213,8 +213,6 @@ const OrdensCompra: React.FC = () => {
         chave={(o) => o.guid_linha}
         filtro={filtro}
         campoData="data"
-        campoBusca="fornecedor"
-        placeholderBusca="Buscar fornecedor..."
         opcoesFiltro={[
           { rotulo: 'Aguardando aprovação', params: { aprovado: false } },
           { rotulo: 'Aprovadas, não enviadas', params: { aprovado: true, enviado_fornecedor: false } },

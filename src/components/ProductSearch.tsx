@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { buscarProdutos } from '../services/api';
 import { separarProduto, type ProdutoNegociado } from '../types/api';
+import type { FiltroResumo } from '../types/suprimentos';
 
 interface ProductSearchProps {
   onSearch: (produto: ProdutoNegociado | null) => void;
   isLoading: boolean;
+  /** Período/empresa: as sugestões só trazem produtos negociados dentro dele. */
+  filtro: FiltroResumo;
 }
 
-const ProductSearch: React.FC<ProductSearchProps> = ({ onSearch, isLoading }) => {
+const ProductSearch: React.FC<ProductSearchProps> = ({ onSearch, isLoading, filtro }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState<ProdutoNegociado | null>(null);
   const [sugestoes, setSugestoes] = useState<ProdutoNegociado[]>([]);
@@ -25,7 +28,7 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSearch, isLoading }) =>
     const t = setTimeout(async () => {
       try {
         setBuscando(true);
-        const data = await buscarProdutos(termo);
+        const data = await buscarProdutos(termo, filtro);
         if (!cancelado) setSugestoes(data);
       } catch (err) {
         console.error('Erro ao buscar produtos:', err);
@@ -38,7 +41,7 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSearch, isLoading }) =>
       cancelado = true;
       clearTimeout(t);
     };
-  }, [searchTerm, selected]);
+  }, [searchTerm, selected, filtro]);
 
   const handleSelect = (produto: ProdutoNegociado) => {
     setSelected(produto);
@@ -100,7 +103,7 @@ const ProductSearch: React.FC<ProductSearchProps> = ({ onSearch, isLoading }) =>
                 <div className="absolute z-[100] w-full mt-1 bg-white border border-surface-container-high rounded-lg shadow-[0_8px_16px_rgba(0,0,0,0.15)] max-h-72 overflow-y-auto">
                   {sugestoes.length === 0 ? (
                     <div className="px-4 py-3 font-body-sm text-secondary">
-                      Nenhum produto encontrado nas negociações.
+                      Nenhum produto encontrado nas negociações do período.
                     </div>
                   ) : (
                     sugestoes.map((p) => {

@@ -37,7 +37,7 @@ const SuppliersTable: React.FC<SuppliersTableProps> = ({ fornecedores, codProdut
           <p className="font-title-md text-secondary">
             {codProduto === null
               ? 'Selecione um produto para visualizar os fornecedores'
-              : 'Nenhum fornecedor encontrado nas negociações deste produto'}
+              : 'Nenhum fornecedor encontrado nas negociações deste produto no período'}
           </p>
         </div>
       </section>

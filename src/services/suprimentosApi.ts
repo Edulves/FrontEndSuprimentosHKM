@@ -33,14 +33,15 @@ suprimentosApi.interceptors.response.use(
   }
 );
 
-export type Tabela = Etapa;
+/** Tabelas listáveis: as etapas da cadeia e as negociações (fora da cadeia de rastreio). */
+export type Tabela = Etapa | 'negociacoes';
 
 type Params = Record<string, string | number | boolean | undefined | null>;
 
 const limpar = (params: Params) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-export const getResumo = async <T>(tabela: Tabela, filtro: FiltroResumo): Promise<T> => {
+export const getResumo = async <T>(tabela: Etapa, filtro: FiltroResumo): Promise<T> => {
   const { data } = await suprimentosApi.get<T>(`/resumos/${tabela}`, { params: limpar({ ...filtro }) });
   return data;
 };

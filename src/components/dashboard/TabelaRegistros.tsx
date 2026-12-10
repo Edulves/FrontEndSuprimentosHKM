@@ -2,7 +2,7 @@ import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { getVinculos, listar, type Tabela } from '../../services/suprimentosApi';
-import type { FiltroResumo, Pagina, Vinculos } from '../../types/suprimentos';
+import type { Etapa, FiltroResumo, Pagina, Vinculos } from '../../types/suprimentos';
 import { fmtInt } from '../../utils/format';
 import { ChipEtapa } from './Rastreio';
 import { ETAPAS, META_ETAPA, chaveOrigem, urlRastreio, useOrigemRastreio, type OrigemRastreio } from './rastreioUtils';
@@ -195,6 +195,8 @@ interface TabelaRegistrosProps<T> {
   filtro: FiltroResumo;
   campoData: string;
   opcoesFiltro?: OpcaoFiltro[];
+  /** Parâmetros fixos somados ao período (ex.: cod_fornecedor vindo de um link). */
+  filtroExtra?: Record<string, string | number>;
 }
 
 const TAMANHO = 25;
@@ -208,6 +210,7 @@ function TabelaRegistros<T>({
   filtro,
   campoData,
   opcoesFiltro = [],
+  filtroExtra,
 }: TabelaRegistrosProps<T>) {
   const [pagina, setPagina] = useState(1);
   const [opcao, setOpcao] = useState(-1);
@@ -215,10 +218,13 @@ function TabelaRegistros<T>({
   const [entrada, setEntrada] = useState<Record<string, string>>({});
   const [aplicado, setAplicado] = useState<Record<string, string>>({});
   const [vinculos, setVinculos] = useState<Vinculos>({});
-  const origem = useOrigemRastreio();
+  // só as etapas da cadeia têm rastreio e coluna Fluxo (negociações não)
+  const etapa: Etapa | null = (ETAPAS as string[]).includes(tabela) ? (tabela as Etapa) : null;
+  const origemUrl = useOrigemRastreio();
+  const origem = etapa ? origemUrl : null;
   const chaveRastreio = chaveOrigem(origem);
-  const campoNumero = META_ETAPA[tabela].campoNumero;
   const chaveAplicado = JSON.stringify(aplicado);
+  const chaveExtra = JSON.stringify(filtroExtra ?? {});
   const temFiltroColuna = Object.values(entrada).some(Boolean);
 
   const alterarFiltro = (chave: string, valor: string, imediato = false) => {
@@ -239,9 +245,9 @@ function TabelaRegistros<T>({
     setEntrada(sem);
     setAplicado(sem);
   };
-  const idx = ETAPAS.indexOf(tabela);
+  const idx = etapa ? ETAPAS.indexOf(etapa) : -1;
   const anterior = idx > 0 ? ETAPAS[idx - 1] : null;
-  const proxima = idx < ETAPAS.length - 1 ? ETAPAS[idx + 1] : null;
+  const proxima = idx >= 0 && idx < ETAPAS.length - 1 ? ETAPAS[idx + 1] : null;
   const [dados, setDados] = useState<Pagina<T> | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -256,7 +262,7 @@ function TabelaRegistros<T>({
   }, [entrada]);
 
   // volta para a página 1 quando qualquer filtro muda
-  useEffect(() => setPagina(1), [chaveAplicado, opcao, filtro, chaveRastreio]);
+  useEffect(() => setPagina(1), [chaveAplicado, opcao, filtro, chaveRastreio, chaveExtra]);
 
   useEffect(() => {
     let ativo = true;
@@ -277,6 +283,7 @@ function TabelaRegistros<T>({
           }),
       cancelados: filtro.cancelados, // ignorado pela API nas tabelas sem coluna `cancelado`
       ...(opcao >= 0 ? opcoesFiltro[opcao]?.params : {}),
+      ...filtroExtra,
       // filtros das colunas por último: um filtro de data na coluna substitui o período do painel
       ...montarParams(colunas, aplicado),
     })
@@ -284,7 +291,8 @@ function TabelaRegistros<T>({
         if (!ativo) return;
         setDados(d);
         setVinculos({});
-        getVinculos(tabela, d.itens.map(chave))
+        if (!etapa) return;
+        getVinculos(etapa, d.itens.map(chave))
           .then((v) => ativo && setVinculos(v))
           .catch(() => ativo && setVinculos({}));
       })
@@ -294,24 +302,24 @@ function TabelaRegistros<T>({
       ativo = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabela, pagina, chaveAplicado, opcao, filtro, campoData, chaveRastreio]);
+  }, [tabela, pagina, chaveAplicado, opcao, filtro, campoData, chaveRastreio, chaveExtra]);
 
   const totalPaginas = dados?.total_paginas ?? 0;
 
   // origem usada pelos links da linha: mantém o rastreio ativo ou começa um novo a partir da linha
-  const origemDaLinha = (linha: T): OrigemRastreio => {
+  const origemDaLinha = (etapa: Etapa, linha: T): OrigemRastreio => {
     if (origem) return origem;
     const r = linha as unknown as Record<string, number>;
-    return { etapa: tabela, numero: r[campoNumero], empresa: r.cod_empresa };
+    return { etapa, numero: r[META_ETAPA[etapa].campoNumero], empresa: r.cod_empresa };
   };
 
-  const colunaFluxo: Coluna<T> = {
+  const colunaFluxo = (etapa: Etapa): Coluna<T> => ({
     cabecalho: 'Fluxo',
     render: (linha) => {
       const v = vinculos[chave(linha)];
-      const o = origemDaLinha(linha);
+      const o = origemDaLinha(etapa, linha);
       const r = linha as unknown as Record<string, number>;
-      const proprio: OrigemRastreio = { etapa: tabela, numero: r[campoNumero], empresa: r.cod_empresa };
+      const proprio: OrigemRastreio = { etapa, numero: r[META_ETAPA[etapa].campoNumero], empresa: r.cod_empresa };
       return (
         <div className="flex flex-wrap items-center gap-1 min-w-[150px]">
           {anterior &&
@@ -332,8 +340,8 @@ function TabelaRegistros<T>({
             ))}
           {!origem && (
             <Link
-              to={urlRastreio(tabela, proprio)}
-              title={`Rastrear ${META_ETAPA[tabela].nome.toLowerCase()} nº ${proprio.numero} em todas as etapas`}
+              to={urlRastreio(etapa, proprio)}
+              title={`Rastrear ${META_ETAPA[etapa].nome.toLowerCase()} nº ${proprio.numero} em todas as etapas`}
               className="h-6 w-6 rounded flex items-center justify-center text-secondary hover:bg-surface-container hover:text-primary"
             >
               <span className="material-symbols-outlined text-[18px]">route</span>
@@ -342,9 +350,9 @@ function TabelaRegistros<T>({
         </div>
       );
     },
-  };
+  });
   // Fluxo logo depois da coluna do número, para ficar sempre visível
-  const todasColunas = [...colunas.slice(0, 1), colunaFluxo, ...colunas.slice(1)];
+  const todasColunas = etapa ? [...colunas.slice(0, 1), colunaFluxo(etapa), ...colunas.slice(1)] : colunas;
 
   return (
     <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -386,13 +394,13 @@ function TabelaRegistros<T>({
         </div>
       </div>
 
-      {origem && (
+      {origem && etapa && (
         <div className="px-6 py-2 flex flex-wrap items-center gap-2 bg-primary/5 border-b border-surface-container-high font-body-sm text-body-sm text-on-surface">
           <span className="material-symbols-outlined text-primary text-[18px]">route</span>
           Mostrando só as linhas ligadas à {META_ETAPA[origem.etapa].nome.toLowerCase()} nº{' '}
           <strong className="font-mono">{origem.numero}</strong>
           {origem.empresa != null && <> (empresa {origem.empresa})</>} — período e empresa do filtro acima não se aplicam.
-          <Link to={META_ETAPA[tabela].rota} className="ml-auto text-primary font-label-md text-label-md hover:underline">
+          <Link to={META_ETAPA[etapa].rota} className="ml-auto text-primary font-label-md text-label-md hover:underline">
             Remover rastreio
           </Link>
         </div>

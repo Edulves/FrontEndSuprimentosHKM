@@ -3,6 +3,7 @@ import MainLayout from './components/Layout/MainLayout';
 import LocalizadorFornecedores from './pages/LocalizadorFornecedores';
 import Solicitacoes from './pages/Solicitacoes';
 import Cotacoes from './pages/Cotacoes';
+import Negociacoes from './pages/Negociacoes';
 import OrdensCompra from './pages/OrdensCompra';
 import Compras from './pages/Compras';
 import Login from './pages/Login';
@@ -31,6 +32,7 @@ function App() {
           <Route path="/" element={<LocalizadorFornecedores />} />
           <Route path="/solicitacoes" element={<Solicitacoes />} />
           <Route path="/cotacoes" element={<Cotacoes />} />
+          <Route path="/negociacoes" element={<Negociacoes />} />
           <Route path="/ordens-de-compra" element={<OrdensCompra />} />
           <Route path="/compras" element={<Compras />} />
           <Route path="*" element={<Navigate to="/" replace />} />

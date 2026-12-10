@@ -93,7 +93,10 @@ const LocalizadorFornecedores: React.FC = () => {
         fornecedores={fornecedores}
         codProduto={produto?.cod_produto ?? null}
         codInterno={separarProduto(produto?.produto ?? null).codInterno}
+        nomeProduto={produto?.produto ?? null}
         isLoading={isLoading}
+        preset={preset}
+        filtro={filtro}
       />
     </div>
   );

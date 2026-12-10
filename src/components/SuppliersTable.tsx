@@ -1,11 +1,19 @@
 import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import type { FornecedorDoProduto } from '../types/api';
+import type { FiltroResumo } from '../types/suprimentos';
+import type { Preset } from './dashboard/Ui';
+import { urlNegociacoes } from '../utils/linkNegociacoes';
 
 interface SuppliersTableProps {
   fornecedores: FornecedorDoProduto[];
   codProduto: number | null;
   codInterno: string;
+  nomeProduto: string | null;
   isLoading: boolean;
+  // período do localizador, repassado ao abrir as negociações de um fornecedor
+  preset: Preset;
+  filtro: FiltroResumo;
 }
 
 const Coluna: React.FC<{ titulo: string; campo: string; className?: string }> = ({ titulo, campo, className }) => (
@@ -15,7 +23,9 @@ const Coluna: React.FC<{ titulo: string; campo: string; className?: string }> = 
   </th>
 );
 
-const SuppliersTable: React.FC<SuppliersTableProps> = ({ fornecedores, codProduto, codInterno, isLoading }) => {
+const SuppliersTable: React.FC<SuppliersTableProps> = ({ fornecedores, codProduto, codInterno, nomeProduto, isLoading, preset, filtro }) => {
+  const navigate = useNavigate();
+
   if (isLoading) {
     return (
       <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -79,20 +89,44 @@ const SuppliersTable: React.FC<SuppliersTableProps> = ({ fornecedores, codProdut
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-container-high/60 font-body-sm text-body-sm">
-            {fornecedores.map((f) => (
-              <tr key={f.cod_fornecedor} className="hover:bg-surface-container-low/60 transition-colors">
-                <td className="py-3.5 px-4 font-mono text-[13px] font-semibold text-primary">{f.cod_fornecedor}</td>
-                <td className="py-3.5 px-4 font-title-sm text-title-sm text-on-surface font-medium">
-                  {f.fornecedor ?? '—'}
-                </td>
-                <td className="py-3.5 px-4 text-on-surface whitespace-nowrap">{f.telefone || '—'}</td>
-                <td className="py-3.5 px-4 text-right">
-                  <span className="inline-block px-2.5 py-1 rounded bg-surface-container font-mono text-[12px] text-on-surface font-semibold">
-                    {f.qtde_negociacoes}
-                  </span>
-                </td>
-              </tr>
-            ))}
+            {fornecedores.map((f) => {
+              const url = urlNegociacoes(
+                {
+                  fornecedor: { codigo: f.cod_fornecedor, nome: f.fornecedor },
+                  produto: { codigo: codProduto, nome: nomeProduto },
+                },
+                preset,
+                filtro,
+              );
+              return (
+                <tr
+                  key={f.cod_fornecedor}
+                  onClick={() => navigate(url)}
+                  title="Ver as negociações deste fornecedor para este produto no período"
+                  className="cursor-pointer hover:bg-surface-container-low/60 transition-colors group"
+                >
+                  <td className="py-3.5 px-4 font-mono text-[13px] font-semibold text-primary">{f.cod_fornecedor}</td>
+                  <td className="py-3.5 px-4 font-title-sm text-title-sm text-on-surface font-medium">
+                    <Link
+                      to={url}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 group-hover:text-primary group-hover:underline"
+                    >
+                      {f.fornecedor ?? '—'}
+                      <span className="material-symbols-outlined text-[16px] text-outline opacity-0 group-hover:opacity-100 transition-opacity">
+                        arrow_forward
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="py-3.5 px-4 text-on-surface whitespace-nowrap">{f.telefone || '—'}</td>
+                  <td className="py-3.5 px-4 text-right">
+                    <span className="inline-block px-2.5 py-1 rounded bg-surface-container font-mono text-[12px] text-on-surface font-semibold">
+                      {f.qtde_negociacoes}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

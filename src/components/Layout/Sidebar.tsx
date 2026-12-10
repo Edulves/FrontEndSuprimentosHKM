@@ -61,6 +61,7 @@ const Sidebar: React.FC = () => {
         <nav className="flex flex-col gap-1 px-3">
           <ItemMenu para="/solicitacoes" icone="assignment" rotulo="Solicitações" />
           <ItemMenu para="/cotacoes" icone="request_quote" rotulo="Cotações" />
+          <ItemMenu para="/negociacoes" icone="handshake" rotulo="Negociações" />
           <ItemMenu para="/ordens-de-compra" icone="shopping_cart_checkout" rotulo="Ordens de Compra" />
           <ItemMenu para="/compras" icone="inventory" rotulo="Compras" />
         </nav>

@@ -66,6 +66,24 @@ export interface Cotacao {
   cod_produto: number | null;
 }
 
+export interface Negociacao {
+  guid_linha: string;
+  cod_empresa: number;
+  cod_cotacao: number;
+  n_negociacao: number | null;
+  data: string;
+  cod_produto: number | null;
+  produto: string | null;
+  qtde_solicitada: number | null;
+  valor: number | null;
+  custo_a_vista: number | null;
+  cod_fornecedor: number | null;
+  fornecedor: string | null;
+  telefone: string | null;
+  cod_ordem_compra: number | null;
+  guid_cotacao: string | null;
+}
+
 export interface OrdemCompra {
   guid_linha: string;
   cod_empresa: number;

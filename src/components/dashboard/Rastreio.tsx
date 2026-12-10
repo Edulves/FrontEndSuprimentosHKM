@@ -1,7 +1,7 @@
 import React, { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { getEmpresas, getRastreio } from '../../services/suprimentosApi';
-import type { Etapa, NumeroEtapa, Rastreio } from '../../types/suprimentos';
+import type { Empresa, Etapa, NumeroEtapa, Rastreio } from '../../types/suprimentos';
 import { fmtInt } from '../../utils/format';
 import { ETAPAS, META_ETAPA, chaveOrigem, urlRastreio, useOrigemRastreio } from './rastreioUtils';
 
@@ -43,7 +43,7 @@ export const PainelRastreio: React.FC<{ etapaAtual: Etapa }> = ({ etapaAtual }) 
   const [etapaBusca, setEtapaBusca] = useState<Etapa>(origem?.etapa ?? etapaAtual);
   const [numeroBusca, setNumeroBusca] = useState(origem ? String(origem.numero) : '');
   const [empresaBusca, setEmpresaBusca] = useState(origem?.empresa != null ? String(origem.empresa) : '');
-  const [empresas, setEmpresas] = useState<number[]>([]);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [dados, setDados] = useState<Rastreio | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -119,9 +119,9 @@ export const PainelRastreio: React.FC<{ etapaAtual: Etapa }> = ({ etapaAtual }) 
           />
           <select value={empresaBusca} onChange={(e) => setEmpresaBusca(e.target.value)} className={inputCls} aria-label="Empresa">
             <option value="">Todas as empresas</option>
-            {empresas.map((cod) => (
-              <option key={cod} value={cod}>
-                Empresa {cod}
+            {empresas.map((e) => (
+              <option key={e.codigo} value={e.codigo}>
+                {e.nome}
               </option>
             ))}
           </select>
@@ -200,7 +200,7 @@ export const PainelRastreio: React.FC<{ etapaAtual: Etapa }> = ({ etapaAtual }) 
                             {info.numeros.slice(0, MAX_CHIPS).map((n: NumeroEtapa) => (
                               <span
                                 key={`${n.cod_empresa}-${n.numero}`}
-                                title={`Empresa ${n.cod_empresa} · ${n.itens} item(ns)`}
+                                title={`${empresas.find((e) => e.codigo === n.cod_empresa)?.nome ?? `Empresa ${n.cod_empresa}`} · ${n.itens} item(ns)`}
                                 className="px-2 py-0.5 rounded bg-surface-container font-mono text-[12px] text-on-surface"
                               >
                                 {n.numero}

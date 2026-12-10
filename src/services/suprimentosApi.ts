@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { getToken, sair } from './auth';
 import type {
+  Empresa,
   Etapa,
   FiltroResumo,
   Pagina,
@@ -49,13 +50,13 @@ export const getResumoCotacoes = (f: FiltroResumo) => getResumo<ResumoCotacoes>(
 export const getResumoOrdens = (f: FiltroResumo) => getResumo<ResumoOrdens>('ordens_de_compras', f);
 export const getResumoCompras = (f: FiltroResumo) => getResumo<ResumoCompras>('compras', f);
 
-let empresasCache: Promise<number[]> | null = null;
+let empresasCache: Promise<Empresa[]> | null = null;
 
-/** Códigos de empresa existentes no banco (cacheado durante a sessão). */
-export const getEmpresas = (): Promise<number[]> => {
+/** Empresas cadastradas (código e nome), cacheadas durante a sessão. */
+export const getEmpresas = (): Promise<Empresa[]> => {
   if (!empresasCache) {
     empresasCache = suprimentosApi
-      .get<number[]>('/resumos/empresas')
+      .get<Empresa[]>('/resumos/empresas')
       .then((r) => r.data)
       .catch((e) => {
         empresasCache = null;

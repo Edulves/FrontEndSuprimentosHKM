@@ -1,7 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { isoDate } from '../../utils/format';
 import { getEmpresas } from '../../services/suprimentosApi';
-import type { Cancelados, FiltroResumo } from '../../types/suprimentos';
+import type { Cancelados, Empresa, FiltroResumo } from '../../types/suprimentos';
 
 // ---------------------------------------------------------------------------
 // Cabeçalho da página (mesmo padrão do HeaderBanner)
@@ -77,13 +77,19 @@ interface FiltroPeriodoProps {
 }
 
 export const FiltroPeriodo: React.FC<FiltroPeriodoProps> = ({ preset, filtro, onChange, children }) => {
-  const [empresas, setEmpresas] = useState<number[]>([]);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
 
   useEffect(() => {
     let ativo = true;
     getEmpresas()
       .then((lista) => ativo && setEmpresas(lista))
-      .catch(() => ativo && setEmpresas(filtro.cod_empresa != null ? [filtro.cod_empresa] : []));
+      .catch(
+        () =>
+          ativo &&
+          setEmpresas(
+            filtro.cod_empresa != null ? [{ codigo: filtro.cod_empresa, nome: `Empresa ${filtro.cod_empresa}` }] : [],
+          ),
+      );
     return () => {
       ativo = false;
     };
@@ -143,9 +149,9 @@ export const FiltroPeriodo: React.FC<FiltroPeriodoProps> = ({ preset, filtro, on
         className="h-10 px-3 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md border border-transparent focus:border-primary-container outline-none"
       >
         <option value="">Todas</option>
-        {empresas.map((cod) => (
-          <option key={cod} value={cod}>
-            Empresa {cod}
+        {empresas.map((e) => (
+          <option key={e.codigo} value={e.codigo}>
+            {e.nome}
           </option>
         ))}
       </select>

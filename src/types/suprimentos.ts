@@ -11,6 +11,11 @@ export interface Pagina<T> {
 /** Filtro de cancelados (só solicitações e ordens de compra). Sem valor = 'ocultar'. */
 export type Cancelados = 'ocultar' | 'somente' | 'todos';
 
+export interface Empresa {
+  codigo: number;
+  nome: string;
+}
+
 export interface FiltroResumo {
   dt_inicio?: string; // YYYY-MM-DD
   dt_fim?: string;

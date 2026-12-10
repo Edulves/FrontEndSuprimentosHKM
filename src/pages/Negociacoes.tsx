@@ -71,7 +71,6 @@ const COLUNAS: Coluna<Negociacao>[] = [
         <Etiqueta tom="alerta">Sem OC</Etiqueta>
       ),
   },
-  { cabecalho: 'Empresa', campo: 'cod_empresa', filtro: { tipo: 'numero', campo: 'cod_empresa' }, render: (n) => n.cod_empresa },
 ];
 
 const Negociacoes: React.FC = () => {

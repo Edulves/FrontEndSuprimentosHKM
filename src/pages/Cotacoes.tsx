@@ -56,7 +56,6 @@ const COLUNAS: Coluna<Cotacao>[] = [
   { cabecalho: 'Qtde', campo: 'qtde', filtro: { tipo: 'faixa', campo: 'qtde' }, alinhar: 'dir', className: 'whitespace-nowrap', render: (c) => `${fmtNum(c.qtde)} ${c.unidade ?? ''}` },
   { cabecalho: 'Validade', campo: 'dt_validade', filtro: { tipo: 'data', campo: 'dt_validade' }, render: (c) => fmtData(c.dt_validade), className: 'whitespace-nowrap' },
   { cabecalho: 'Situação', campo: 'gerado_ordem_compra', filtro: { tipo: 'opcoes', opcoes: [{ rotulo: 'Com OC', params: { gerado_ordem_compra: true } }, { rotulo: 'Em aberto', params: { gerado_ordem_compra: false, dt_validade__min: hojeIso() } }, { rotulo: 'Vencida sem OC', params: { gerado_ordem_compra: false, dt_validade__max: hojeIso() } }] }, render: situacaoCotacao },
-  { cabecalho: 'Empresa', campo: 'cod_empresa', filtro: { tipo: 'numero', campo: 'cod_empresa' }, render: (c) => c.cod_empresa },
 ];
 
 const Cotacoes: React.FC = () => {
